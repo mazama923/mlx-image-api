@@ -23,7 +23,7 @@
 		<string>/path/to/mlx-image-api/.venv/bin/uvicorn</string>
 		<string>server:app</string>
 		<string>--host</string>
-		<string> <ip-lan></string>
+		<string><ip-lan></string>
 		<string>--port</string>
 		<string>8001</string>
 	</array>

@@ -17,7 +17,7 @@ from agent.secret_scope import get_secret
 
 MODEL = 'agent-image'
 EDIT_MODEL = 'agent-image-edit'
-DEFAULT_URL = 'http:// <ip-lan>:8001/v1'
+DEFAULT_URL = 'http://<ip-lan>:8001/v1'
 MAX_BODY = 25 * 1024 * 1024
 MAX_REF_BYTES = 10 * 1024 * 1024
 PNG_MAGIC = b'\\x89PNG\\r\\n\\x1a\\n'

@@ -30,7 +30,7 @@ uv pip install --python .venv/bin/python mflux fastapi uvicorn httpx pillow
 export IMAGE_API_KEY=sk-...      # bearer token clients must present
 export OMLX_URL=http://127.0.0.1:8000
 export OMLX_API_KEY=sk-...       # used only to unload oMLX models
-.venv/bin/uvicorn server:app --host  <ip-lan> --port 8001
+.venv/bin/uvicorn server:app --host <ip-lan> --port 8001
 ```
 
 Optional environment variables:
@@ -50,7 +50,7 @@ All endpoints require `Authorization: Bearer $IMAGE_API_KEY`.
 ### Text-to-image
 
 ```bash
-curl http:// <ip-lan>:8001/v1/images/generations \
+curl http://<ip-lan>:8001/v1/images/generations \
   -H "Authorization: Bearer $IMAGE_API_KEY" \
   -H 'Content-Type: application/json' \
   -d '{"prompt": "A fox with a green polka-dot scarf", "width": 1920, "height": 1080, "steps": 16}'
@@ -61,7 +61,7 @@ curl http:// <ip-lan>:8001/v1/images/generations \
 Reference images are base64-encoded (JPEG/PNG/WebP, ≤ 10 MB each, max 4):
 
 ```bash
-curl http:// <ip-lan>:8001/v1/images/edits \
+curl http://<ip-lan>:8001/v1/images/edits \
   -H "Authorization: Bearer $IMAGE_API_KEY" \
   -H 'Content-Type: application/json' \
   -d '{
@@ -116,7 +116,7 @@ plugins:
   entries:
     image_gen/local-ml:
       allow_tool_override: false
-      base_url: http:// <ip-lan>:8001/v1   # the Mac running mlx-image-api
+      base_url: http://<ip-lan>:8001/v1   # the Mac running mlx-image-api
       api_key: ${IMAGE_API_KEY}
 ```
 
@@ -129,7 +129,7 @@ IMAGE_API_KEY=sk-...   # same value as in the LaunchAgent / server env
 `allow_tool_override: false` keeps the provider pinned to `local-ml` even
 if a tool tries to switch it. The base URL is read from the plugin entry;
 the `LOCAL_ML_BASE_URL` environment variable can override it at runtime
-(default `http:// <ip-lan>:8001/v1`).
+(default `http://<ip-lan>:8001/v1`).
 
 ## Maintenance
 
