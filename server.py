@@ -29,7 +29,8 @@ API_KEY = os.getenv("IMAGE_API_KEY", "")
 OMLX_URL = os.getenv("OMLX_URL", "http://127.0.0.1:8000")
 OMLX_KEY = os.getenv("OMLX_API_KEY", "")
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-MFLUX_BIN = os.path.join(BASE_DIR, ".venv/bin/mflux-generate")
+MFLUX_BIN = os.path.join(BASE_DIR, ".venv/bin/mflux-generate-flux3")
+GEN_MODEL = os.getenv("GEN_MODEL", "flux3-image-klein")
 EDIT_BIN = os.getenv("EDIT_BIN", os.path.join(BASE_DIR, ".venv/bin/mflux-generate-flux3-edit"))
 EDIT_MODEL = os.getenv("EDIT_MODEL", "flux3-image-klein")
 MAX_IMAGE_BYTES = 10 * 1024 * 1024
@@ -135,7 +136,7 @@ def generate(req: ImgReq, authorization: str = Header(default="")):
         with tempfile.TemporaryDirectory() as tmpdir:
             out_path = os.path.join(tmpdir, "out.png")
             subprocess.run(
-                [MFLUX_BIN, "--model", "dev", "--prompt", req.prompt,
+                [MFLUX_BIN, "--model", GEN_MODEL, "--prompt", req.prompt,
                  "--quantize", "4", "--low-ram",
                  "--width", str(gen_w), "--height", str(gen_h),
                  "--steps", str(req.steps), "--output", out_path],

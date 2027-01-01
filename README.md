@@ -3,8 +3,9 @@
 FastAPI micro-service for local image generation & editing on Apple Silicon
 (MLX / [mflux](https://github.com/FoamGPT/mflux)).
 
-- **Text-to-image**: FLUX.1-dev, quantized 4-bit, `--low-ram`,
-  generated at 1280×720 then upscaled to the requested size.
+- **Text-to-image**: FLUX.3-Klein (`mflux-generate-flux3`), quantized 4-bit,
+  `--low-ram`, 8 steps, generated at 1280×720 then upscaled to the
+  requested size.
 - **Image editing / composition**: FLUX.3-Klein (`mflux-generate-flux3-edit`),
   quantize 4, `--low-ram`, up to 4 reference images.
 - Before each render, the service asks oMLX to unload its LLM models so the
@@ -36,6 +37,7 @@ Optional environment variables:
 
 | Variable | Default | Description |
 |---|---|---|
+| `GEN_MODEL` | `flux3-image-klein` | Text-to-image model |
 | `EDIT_MODEL` | `flux3-image-klein` | Edit model (e.g. `flux2-klein-4b`) |
 | `EDIT_BIN` | `.venv/bin/mflux-generate-flux3-edit` | Edit CLI binary |
 
