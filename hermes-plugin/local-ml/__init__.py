@@ -28,8 +28,8 @@ ASPECT_SIZES = {
     'square': (1024, 1024),
 }
 EDIT_SIZES = {
-    'landscape': (1024, 576),
-    'portrait': (576, 1024),
+    'landscape': (1472, 832),
+    'portrait': (832, 1472),
     'square': (1024, 1024),
 }
 
@@ -155,7 +155,7 @@ class LocalML(ImageGenProvider):
                 except Exception as exc:
                     return failure(f'Could not load reference image ({type(exc).__name__}).')
                 endpoint = '/v1/images/edits'
-                payload = {'prompt': prompt, 'images': images, 'width': width, 'height': height, 'steps': 8}
+                payload = {'prompt': prompt, 'images': images, 'width': width, 'height': height, 'steps': 10}
             else:
                 endpoint = '/v1/images/generations'
                 payload = {'prompt': prompt, 'width': width, 'height': height, 'steps': 8}
