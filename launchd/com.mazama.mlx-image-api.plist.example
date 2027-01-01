@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>EnvironmentVariables</key>
+	<dict>
+		<key>IMAGE_API_KEY</key>
+		<string>replace-me</string>
+		<key>OMLX_API_KEY</key>
+		<string>replace-me</string>
+		<key>OMLX_URL</key>
+		<string>http://127.0.0.1:8000</string>
+		<!-- Optional overrides: -->
+		<!-- <key>EDIT_MODEL</key><string>flux3-image-klein</string> -->
+		<!-- <key>EDIT_BIN</key><string>/path/to/mlx-image-api/.venv/bin/mflux-generate-flux3-edit</string> -->
+	</dict>
+	<key>KeepAlive</key>
+	<true/>
+	<key>Label</key>
+	<string>com.mazama.mlx-image-api</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>/path/to/mlx-image-api/.venv/bin/uvicorn</string>
+		<string>server:app</string>
+		<string>--host</string>
+		<string> <ip-lan></string>
+		<string>--port</string>
+		<string>8001</string>
+	</array>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>StandardErrorPath</key>
+	<string>/path/to/mlx-image-api/logs/err.log</string>
+	<key>StandardOutPath</key>
+	<string>/path/to/mlx-image-api/logs/out.log</string>
+	<key>WorkingDirectory</key>
+	<string>/path/to/mlx-image-api</string>
+</dict>
+</plist>
