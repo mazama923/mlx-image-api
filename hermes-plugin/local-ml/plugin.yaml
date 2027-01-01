@@ -1,0 +1,6 @@
+name: local-ml
+version: '1.1.0'
+description: Text-to-image and image editing via local mlx-image-api (FLUX.3-Klein Q4).
+kind: backend
+requires_env:
+  - IMAGE_API_KEY

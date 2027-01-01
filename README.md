@@ -82,6 +82,55 @@ cp launchd/com.mazama.mlx-image-api.plist.example \
 launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.mazama.mlx-image-api.plist
 ```
 
+## Hermes Agent plugin
+
+The plugin in `hermes-plugin/local-ml/` is a copy of the plugin installed
+on the Mac (`~/.hermes/plugins/image_gen/local-ml/`). It implements the
+`ImageGenProvider` interface:
+
+- **No reference image** → `POST /v1/images/generations`, sizes
+  landscape 1920×1080 / portrait 1080×1920 / square 1024×1024, 8 steps.
+- **With `image_url` or `reference_image_urls`** (local path, `file://`,
+  `http(s)://` or `data:` URI, max 4, ≤ 10 MB each) → the plugin downloads
+  and base64-encodes them and calls `POST /v1/images/edits` at 1024 px.
+  Reference images are only ever processed on the Mac — never on the
+  Hermes host (important for low-RAM LXC clients).
+- The result is a PNG, saved through `save_b64_image` and returned with
+  `success_response`. Timeouts: 900 s (the render is slow by nature).
+
+Install it on any Hermes host (including a remote LXC):
+
+```bash
+cp -r hermes-plugin/local-ml ~/.hermes/plugins/image_gen/
+```
+
+### `~/.hermes/config.yaml`
+
+```yaml
+image_gen:
+  provider: local-ml
+
+plugins:
+  enabled:
+    - image_gen/local-ml
+  entries:
+    image_gen/local-ml:
+      allow_tool_override: false
+      base_url: http:// <ip-lan>:8001/v1   # the Mac running mlx-image-api
+      api_key: ${IMAGE_API_KEY}
+```
+
+And in `~/.hermes/.env` on **every** Hermes host:
+
+```bash
+IMAGE_API_KEY=sk-...   # same value as in the LaunchAgent / server env
+```
+
+`allow_tool_override: false` keeps the provider pinned to `local-ml` even
+if a tool tries to switch it. The base URL is read from the plugin entry;
+the `LOCAL_ML_BASE_URL` environment variable can override it at runtime
+(default `http:// <ip-lan>:8001/v1`).
+
 ## Maintenance
 
 ```bash
