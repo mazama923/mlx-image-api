@@ -20,7 +20,7 @@ EDIT_MODEL = 'agent-image-edit'
 DEFAULT_URL = 'http://<ip-lan>:8001/v1'
 MAX_BODY = 25 * 1024 * 1024
 MAX_REF_BYTES = 10 * 1024 * 1024
-PNG_MAGIC = b'\\x89PNG\\r\\n\\x1a\\n'
+PNG_MAGIC = bytes.fromhex('89504e470d0a1a0a')
 
 ASPECT_SIZES = {
     'landscape': (1920, 1080),
@@ -34,14 +34,15 @@ EDIT_SIZES = {
 }
 
 
-def _load_reference(ref):
-    """Return base64 of a local path, file:// URL, http(s) URL, or data: URI."""
+def _reference_bytes(ref):
+    """Return raw bytes of a local path, file:// URL, http(s) URL, or data: URI."""
     if ref.startswith('data:'):
         _, _, data = ref.partition(',')
-        return data
-    if ref.startswith('file://'):
-        ref = ref[len('file://'):]
-    if ref.startswith(('http://', 'https://')):
+        raw = base64.b64decode(data)
+    elif ref.startswith('file://'):
+        with open(ref[len('file://'):], 'rb') as fh:
+            raw = fh.read(MAX_REF_BYTES + 1)
+    elif ref.startswith(('http://', 'https://')):
         with urllib.request.urlopen(ref, timeout=60) as resp:
             raw = resp.read(MAX_REF_BYTES + 1)
     else:
@@ -49,7 +50,49 @@ def _load_reference(ref):
             raw = fh.read(MAX_REF_BYTES + 1)
     if len(raw) > MAX_REF_BYTES:
         raise ValueError('Reference image exceeds 10 MB')
-    return base64.b64encode(raw).decode()
+    return raw
+
+
+def _load_reference(ref):
+    return base64.b64encode(_reference_bytes(ref)).decode()
+
+
+def _image_size(raw):
+    """(width, height) for PNG/JPEG/WebP bytes, or None if not parseable."""
+    import struct
+    if raw[:8] == b'\x89PNG\r\n\x1a\n' and len(raw) >= 24:
+        return struct.unpack('>II', raw[16:24])
+    if raw[:2] == b'\xff\xd8':  # JPEG: scan markers for SOF0/SOF2
+        i = 2
+        while i + 9 < len(raw):
+            if raw[i] != 0xFF:
+                break
+            marker = raw[i + 1]
+            if marker in (0xC0, 0xC1, 0xC2):
+                h, w = struct.unpack('>HH', raw[i + 5:i + 9])
+                return (w, h)
+            if marker in (0xD8, 0xD9) or 0xD0 <= marker <= 0xD7:
+                i += 2
+            else:
+                i += 2 + struct.unpack('>H', raw[i + 2:i + 4])[0]
+        return None
+    if raw[:4] == b'RIFF' and raw[8:12] == b'WEBP' and len(raw) >= 30:
+        if raw[12:16] == b'VP8X':
+            return (int.from_bytes(raw[24:27], 'little') + 1,
+                    int.from_bytes(raw[27:30], 'little') + 1)
+        if raw[12:16] == b'VP8 ' and len(raw) >= 30:
+            return (struct.unpack('<H', raw[26:28])[0] & 0x3FFF,
+                    struct.unpack('<H', raw[28:30])[0] & 0x3FFF)
+    return None
+
+
+def _ratio_for_size(size):
+    if not size:
+        return None
+    w, h = size
+    if w == h:
+        return 'square'
+    return 'landscape' if w > h else 'portrait'
 
 
 class LocalML(ImageGenProvider):
@@ -68,11 +111,25 @@ class LocalML(ImageGenProvider):
             {'id': EDIT_MODEL, 'display': 'Image edit (flux3-image-klein) · 1024'},
         ]
 
-    def generate(self, prompt, aspect_ratio='landscape', *, image_url=None, reference_image_urls=None, **kwargs):
+    def generate(self, prompt, aspect_ratio=None, *, image_url=None, reference_image_urls=None, **kwargs):
         prompt = (prompt or '').strip()
-        ratio = aspect_ratio if aspect_ratio in ASPECT_SIZES else 'landscape'
-        refs = ([image_url] if image_url else []) + list(reference_image_urls or [])
+        raw_refs = ([image_url] if image_url else []) + list(reference_image_urls or [])
+        # De-duplicate (same path/URL/data-URI twice) while preserving order:
+        # sending the scene twice plus the product crashes Metal.
+        refs = list(dict.fromkeys(raw_refs))
         editing = bool(refs)
+        ratio = aspect_ratio if aspect_ratio in ASPECT_SIZES else 'landscape'
+        if editing:
+            # Derive output ratio from the FIRST reference (the scene to
+            # edit) unless the caller explicitly picked a different one.
+            # A portrait scene forced into landscape degrades the edit.
+            if aspect_ratio not in ASPECT_SIZES:
+                try:
+                    detected = _ratio_for_size(_image_size(_reference_bytes(refs[0])))
+                except Exception:
+                    detected = None
+                if detected:
+                    ratio = detected
         width, height = (EDIT_SIZES[ratio] if editing else ASPECT_SIZES[ratio])
         model = EDIT_MODEL if editing else MODEL
 
